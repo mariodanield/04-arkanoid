@@ -177,6 +177,8 @@ function drawHUD() {
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   ctx.fillText('Puntos: ' + state.score, 10, 24);
+  ctx.textAlign = 'center';
+  ctx.fillText('Nivel: ' + (state.level + 1) + '/' + LEVELS.length, W / 2, 24);
   ctx.textAlign = 'right';
   ctx.fillText('Vidas: ' + state.lives, W - 10, 24);
 
