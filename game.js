@@ -126,6 +126,10 @@ function drawHUD() {
   ctx.fillText('Puntos: ' + state.score, 10, 24);
   ctx.textAlign = 'right';
   ctx.fillText('Vidas: ' + state.lives, W - 10, 24);
+
+  // Indicador de sonido, abajo a la derecha
+  ctx.fillStyle = state.muted ? '#f66' : '#fff';
+  ctx.fillText('Sonido: ' + (state.muted ? 'OFF' : 'ON'), W - 10, H - 14);
 }
 
 function clampPaddle() {
@@ -138,6 +142,11 @@ window.addEventListener('keydown', (e) => {
   else if (e.code === 'ArrowRight' || e.code === 'KeyD') state.keys.right = true;
   else return;
   e.preventDefault();
+});
+
+// Tecla M: alterna silencio (se ignora la repetición al mantenerla pulsada)
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyM' && !e.repeat) state.muted = !state.muted;
 });
 
 window.addEventListener('keyup', (e) => {
