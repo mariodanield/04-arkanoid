@@ -2,9 +2,46 @@
 
 const W = 640, H = 480;
 const BLOCK_W = 32, BLOCK_H = 16;
-const COLS = 20, ROWS = 7;
+const COLS = 20;
+const MAX_ROWS = 10;                   // filas máximas por nivel; BLOCKS_TOP + 10 × 16 = 208 px, muy por encima de la pala
 const BLOCKS_TOP = 48;                 // y de la primera fila (deja espacio al HUD)
-const ROW_COLORS = ['red', 'yellow', 'cyan', 'magenta', 'hotpink', 'green', 'gray']; // de arriba abajo
+
+// Leyenda: un carácter por color; '.' = hueco
+const LEVEL_LEGEND = {
+  R: 'red', Y: 'yellow', C: 'cyan', M: 'magenta', H: 'hotpink', G: 'green', X: 'gray',
+};
+
+const LEVELS = [
+  // Nivel 1 — filas completas (140 bloques)
+  [
+    'RRRRRRRRRRRRRRRRRRRR',
+    'YYYYYYYYYYYYYYYYYYYY',
+    'CCCCCCCCCCCCCCCCCCCC',
+    'MMMMMMMMMMMMMMMMMMMM',
+    'HHHHHHHHHHHHHHHHHHHH',
+    'GGGGGGGGGGGGGGGGGGGG',
+    'XXXXXXXXXXXXXXXXXXXX',
+  ],
+  // Nivel 2 — pirámide (80 bloques)
+  [
+    '........RRRR........',
+    '......YYYYYYYY......',
+    '....CCCCCCCCCCCC....',
+    '..MMMMMMMMMMMMMMMM..',
+    'HHHHHHHHHHHHHHHHHHHH',
+    'GGGGGGGGGGGGGGGGGGGG',
+  ],
+  // Nivel 3 — tablero con huecos y base gris (80 bloques)
+  [
+    'R.R.R.R.R.R.R.R.R.R.',
+    '.Y.Y.Y.Y.Y.Y.Y.Y.Y.Y',
+    'C.C.C.C.C.C.C.C.C.C.',
+    '.M.M.M.M.M.M.M.M.M.M',
+    'H.H.H.H.H.H.H.H.H.H.',
+    '.G.G.G.G.G.G.G.G.G.G',
+    'XXXXXXXXXXXXXXXXXXXX',
+  ],
+];
 const PADDLE_W = 108, PADDLE_H = 12, PADDLE_Y = 440, PADDLE_SPEED = 7;  // px/frame con teclado
 const BALL_SIZE = 12, BALL_SPEED = 5;  // px/frame, módulo constante
 const MAX_BOUNCE_ANGLE = 60;           // grados respecto a la vertical, en los bordes de la pala
@@ -15,6 +52,7 @@ const state = {
   phase: 'ready',        // 'ready' (bola pegada) | 'playing' | 'won' | 'gameover'
   score: 0,
   lives: INITIAL_LIVES,
+  level: 0,              // índice en LEVELS (0 = nivel 1); se muestra como level + 1
   paddle: { x: 0 },      // x de la esquina superior izquierda; y fija en PADDLE_Y
   ball: { x: 0, y: 0, vx: 0, vy: 0 },
   blocks: [],            // { x, y, color, alive }
@@ -44,18 +82,32 @@ function playSound(name) {
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
-function createBlocks() {
+function createBlocks(levelIndex) {
+  const rows = LEVELS[levelIndex];
+  if (rows.length < 1 || rows.length > MAX_ROWS) {
+    console.error(`Nivel ${levelIndex + 1}: tiene ${rows.length} filas (debe tener entre 1 y ${MAX_ROWS})`);
+  }
   const blocks = [];
-  for (let row = 0; row < ROWS; row++) {
+  rows.forEach((line, row) => {
+    if (line.length !== COLS) {
+      console.error(`Nivel ${levelIndex + 1}, fila ${row + 1}: mide ${line.length} caracteres (debe medir ${COLS})`);
+    }
     for (let col = 0; col < COLS; col++) {
+      const ch = line[col];
+      if (ch === undefined || ch === '.') continue;
+      const color = LEVEL_LEGEND[ch];
+      if (!color) {
+        console.error(`Nivel ${levelIndex + 1}, fila ${row + 1}, columna ${col + 1}: carácter desconocido '${ch}'`);
+        continue;
+      }
       blocks.push({
         x: col * BLOCK_W,
         y: BLOCKS_TOP + row * BLOCK_H,
-        color: ROW_COLORS[row],
+        color,
         alive: true,
       });
     }
-  }
+  });
   return blocks;
 }
 
@@ -72,7 +124,8 @@ function initGame() {
   state.score = 0;
   state.lives = INITIAL_LIVES;
   state.paddle.x = (W - PADDLE_W) / 2;
-  state.blocks = createBlocks();
+  state.level = 0;
+  state.blocks = createBlocks(0);
   state.explosions = [];
   stickBallToPaddle();
 }
