@@ -1,0 +1,193 @@
+// Arkanoid MVP — ver specs/01-arkanoid-mvp.md
+
+const W = 640, H = 480;
+const BLOCK_W = 32, BLOCK_H = 16;
+const COLS = 20, ROWS = 7;
+const BLOCKS_TOP = 48;                 // y de la primera fila (deja espacio al HUD)
+const ROW_COLORS = ['red', 'yellow', 'cyan', 'magenta', 'hotpink', 'green', 'gray']; // de arriba abajo
+const PADDLE_W = 108, PADDLE_H = 12, PADDLE_Y = 440, PADDLE_SPEED = 7;  // px/frame con teclado
+const BALL_SIZE = 12, BALL_SPEED = 5;  // px/frame, módulo constante
+const MAX_BOUNCE_ANGLE = 60;           // grados respecto a la vertical, en los bordes de la pala
+const POINTS_PER_BLOCK = 10;
+const INITIAL_LIVES = 3;
+
+const state = {
+  phase: 'ready',        // 'ready' (bola pegada) | 'playing' | 'won' | 'gameover'
+  score: 0,
+  lives: INITIAL_LIVES,
+  paddle: { x: 0 },      // x de la esquina superior izquierda; y fija en PADDLE_Y
+  ball: { x: 0, y: 0, vx: 0, vy: 0 },
+  blocks: [],            // { x, y, color, alive }
+  explosions: [],        // { x, y, color, startTime }
+  keys: { left: false, right: false },
+};
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+function createBlocks() {
+  const blocks = [];
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
+      blocks.push({
+        x: col * BLOCK_W,
+        y: BLOCKS_TOP + row * BLOCK_H,
+        color: ROW_COLORS[row],
+        alive: true,
+      });
+    }
+  }
+  return blocks;
+}
+
+// Deja la bola pegada al centro de la pala
+function stickBallToPaddle() {
+  state.ball.x = state.paddle.x + PADDLE_W / 2 - BALL_SIZE / 2;
+  state.ball.y = PADDLE_Y - BALL_SIZE;
+  state.ball.vx = 0;
+  state.ball.vy = 0;
+}
+
+function initGame() {
+  state.phase = 'ready';
+  state.score = 0;
+  state.lives = INITIAL_LIVES;
+  state.paddle.x = (W - PADDLE_W) / 2;
+  state.blocks = createBlocks();
+  state.explosions = [];
+  stickBallToPaddle();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  for (const b of state.blocks) {
+    if (b.alive) drawSprite(ctx, 'block_' + b.color, b.x, b.y, BLOCK_W, BLOCK_H);
+  }
+  drawSprite(ctx, 'paddle', state.paddle.x, PADDLE_Y, PADDLE_W, PADDLE_H);
+  drawSprite(ctx, 'ball', state.ball.x, state.ball.y, BALL_SIZE, BALL_SIZE);
+}
+
+function clampPaddle() {
+  state.paddle.x = Math.max(0, Math.min(W - PADDLE_W, state.paddle.x));
+}
+
+// Teclado: se mueve por frame mientras la tecla esté pulsada
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.keys.left = true;
+  else if (e.code === 'ArrowRight' || e.code === 'KeyD') state.keys.right = true;
+  else return;
+  e.preventDefault();
+});
+
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.keys.left = false;
+  else if (e.code === 'ArrowRight' || e.code === 'KeyD') state.keys.right = false;
+});
+
+// Ratón: la pala se centra en la posición horizontal del cursor (coordenadas lógicas del canvas)
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mouseX = (e.clientX - rect.left) * (W / rect.width);
+  state.paddle.x = mouseX - PADDLE_W / 2;
+  clampPaddle();
+});
+
+// Lanzamiento: Espacio o clic, solo con la bola pegada a la pala
+function launchBall() {
+  if (state.phase !== 'ready') return;
+  state.phase = 'playing';
+  state.ball.vx = 0;
+  state.ball.vy = -BALL_SPEED;
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.code !== 'Space') return;
+  e.preventDefault();
+  if (!e.repeat) launchBall();
+});
+
+canvas.addEventListener('mousedown', launchBall);
+
+function updateBall() {
+  const ball = state.ball;
+  ball.x += ball.vx;
+  ball.y += ball.vy;
+
+  // Paredes laterales y techo
+  if (ball.x < 0) {
+    ball.x = 0;
+    ball.vx = Math.abs(ball.vx);
+  } else if (ball.x + BALL_SIZE > W) {
+    ball.x = W - BALL_SIZE;
+    ball.vx = -Math.abs(ball.vx);
+  }
+  if (ball.y < 0) {
+    ball.y = 0;
+    ball.vy = Math.abs(ball.vy);
+  }
+
+  // Pala: solo si la bola baja y venía por encima de ella en el frame anterior
+  const px = state.paddle.x;
+  const overlapsX = ball.x + BALL_SIZE > px && ball.x < px + PADDLE_W;
+  const overlapsY = ball.y + BALL_SIZE >= PADDLE_Y && ball.y < PADDLE_Y + PADDLE_H;
+  const cameFromAbove = ball.y + BALL_SIZE - ball.vy <= PADDLE_Y;
+  if (ball.vy > 0 && overlapsX && overlapsY && cameFromAbove) {
+    const ballCenter = ball.x + BALL_SIZE / 2;
+    const paddleCenter = px + PADDLE_W / 2;
+    const offset = Math.max(-1, Math.min(1, (ballCenter - paddleCenter) / (PADDLE_W / 2)));
+    const angle = offset * MAX_BOUNCE_ANGLE * Math.PI / 180;  // respecto a la vertical
+    ball.vx = BALL_SPEED * Math.sin(angle);
+    ball.vy = -BALL_SPEED * Math.cos(angle);
+    ball.y = PADDLE_Y - BALL_SIZE;
+  }
+
+  checkBlockCollision();
+}
+
+// Colisión con bloques: como máximo uno por frame
+function checkBlockCollision() {
+  const ball = state.ball;
+  for (const b of state.blocks) {
+    if (!b.alive) continue;
+
+    const overlapX = Math.min(ball.x + BALL_SIZE, b.x + BLOCK_W) - Math.max(ball.x, b.x);
+    const overlapY = Math.min(ball.y + BALL_SIZE, b.y + BLOCK_H) - Math.max(ball.y, b.y);
+    if (overlapX <= 0 || overlapY <= 0) continue;
+
+    b.alive = false;
+    state.score += POINTS_PER_BLOCK;
+
+    // Se invierte el eje de menor penetración y se expulsa la bola del bloque
+    const ballCX = ball.x + BALL_SIZE / 2, ballCY = ball.y + BALL_SIZE / 2;
+    const blockCX = b.x + BLOCK_W / 2, blockCY = b.y + BLOCK_H / 2;
+    if (overlapX < overlapY) {
+      if (ballCX < blockCX) { ball.x -= overlapX; ball.vx = -Math.abs(ball.vx); }
+      else { ball.x += overlapX; ball.vx = Math.abs(ball.vx); }
+    } else {
+      if (ballCY < blockCY) { ball.y -= overlapY; ball.vy = -Math.abs(ball.vy); }
+      else { ball.y += overlapY; ball.vy = Math.abs(ball.vy); }
+    }
+    return;
+  }
+}
+
+function update() {
+  if (state.keys.left) state.paddle.x -= PADDLE_SPEED;
+  if (state.keys.right) state.paddle.x += PADDLE_SPEED;
+  clampPaddle();
+
+  if (state.phase === 'ready') stickBallToPaddle();
+  else if (state.phase === 'playing') updateBall();
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loadSpritesheet(() => {
+  initGame();
+  requestAnimationFrame(loop);
+});
