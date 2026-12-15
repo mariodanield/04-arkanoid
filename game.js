@@ -20,7 +20,26 @@ const state = {
   blocks: [],            // { x, y, color, alive }
   explosions: [],        // { x, y, color, startTime }
   keys: { left: false, right: false },
+  muted: false,          // true = no se reproduce ningún sonido; no se reinicia con initGame()
 };
+
+const SOUND_FILES = {
+  bounce: 'assets/sounds/ball-bounce.mp3',
+  break: 'assets/sounds/break-sound.mp3',
+};
+
+const sounds = {};   // { bounce: HTMLAudioElement, break: HTMLAudioElement }
+for (const [name, src] of Object.entries(SOUND_FILES)) {
+  sounds[name] = new Audio(src);
+  sounds[name].preload = 'auto';
+}
+
+function playSound(name) {
+  if (state.muted || !sounds[name]) return;
+  // Copia por reproducción para que los sonidos seguidos se solapen en vez de cortarse
+  const p = sounds[name].cloneNode().play();
+  if (p) p.catch(() => {});   // autoplay bloqueado o mp3 no cargado: se ignora
+}
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -163,13 +182,16 @@ function updateBall() {
   if (ball.x < 0) {
     ball.x = 0;
     ball.vx = Math.abs(ball.vx);
+    playSound('bounce');
   } else if (ball.x + BALL_SIZE > W) {
     ball.x = W - BALL_SIZE;
     ball.vx = -Math.abs(ball.vx);
+    playSound('bounce');
   }
   if (ball.y < 0) {
     ball.y = 0;
     ball.vy = Math.abs(ball.vy);
+    playSound('bounce');
   }
 
   // Pala: solo si la bola baja y venía por encima de ella en el frame anterior
@@ -185,6 +207,7 @@ function updateBall() {
     ball.vx = BALL_SPEED * Math.sin(angle);
     ball.vy = -BALL_SPEED * Math.cos(angle);
     ball.y = PADDLE_Y - BALL_SIZE;
+    playSound('bounce');
   }
 
   checkBlockCollision();
