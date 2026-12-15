@@ -52,8 +52,41 @@ Los niveles son arrays de strings en la constante `LEVELS` de `game.js`: cada st
 
 ## Estructura
 
-- `index.html`: página con el canvas de 640×480.
-- `game.js`: lógica del juego (estado, física, colisiones, dibujo).
-- `assets/spritesheet.js` y `assets/spritesheet-breakout.png`: carga y dibujo de los sprites.
+- `index.html`: página con el canvas de 640×480. Carga `assets/spritesheet.js` y después `game.js` (scripts globales, sin módulos; el orden importa).
+- `game.js`: lógica del juego (estado, niveles, física, colisiones, sonido, dibujo y HUD).
+- `assets/spritesheet.js` y `assets/spritesheet-breakout.png`: carga y dibujo de los sprites y de las animaciones de explosión.
 - `assets/sounds/`: efectos de sonido (rebote y rotura de bloques).
-- `specs/`: especificaciones de las funcionalidades.
+- `specs/`: especificaciones de las funcionalidades y `.spec-config.yml` con la configuración del flujo.
+- `.agents/skills/spec` y `.agents/skills/spec-impl`: skills del flujo spec-driven.
+- `CLAUDE.md`: guía para Claude Code (idioma, estructura y flujo de trabajo).
+
+## Desarrollo
+
+No hay sistema de build, dependencias, linter ni tests automáticos. Para comprobar la sintaxis rápidamente:
+
+```
+node --check game.js
+```
+
+La verificación funcional es manual, contra los criterios de aceptación de cada spec.
+
+### Flujo spec-driven
+
+Las funcionalidades nuevas se definen primero en un spec y solo después se implementan:
+
+1. `/spec <descripción>`: hace preguntas de aclaración y guarda `specs/NN-slug.md` en estado `Draft`. No escribe código.
+2. Una persona revisa el spec y cambia su estado a `Aprobado`. El agente nunca lo hace.
+3. `/spec-impl NN-slug`: crea la rama `spec-NN-slug` e implementa el plan paso a paso, con una pausa de revisión tras cada paso.
+4. Se verifican los criterios de aceptación y el spec pasa a `Implementado`.
+
+La configuración está en `specs/.spec-config.yml`: `AutoCreateBranch: true` (crea la rama sin preguntar) y `AutoCommitSteps: false` (no hace commits automáticos).
+
+### Specs
+
+| Spec | Contenido | Estado |
+| ---- | --------- | ------ |
+| `01-arkanoid-mvp` | Juego base: pala, bola, bloques, vidas y puntos | Implementado |
+| `02-sonido` | Efectos de sonido y tecla M para silenciar | Implementado |
+| `03-niveles` | Tres niveles, progresión y HUD de nivel | Implementado |
+
+Ideas fuera del alcance actual, candidatas a specs nuevos: velocidad creciente por nivel, bloques resistentes o power-ups, pantalla de "Nivel completado", editor o selector de niveles y persistencia entre sesiones.
