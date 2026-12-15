@@ -66,6 +66,18 @@ function draw() {
   }
   drawSprite(ctx, 'paddle', state.paddle.x, PADDLE_Y, PADDLE_W, PADDLE_H);
   drawSprite(ctx, 'ball', state.ball.x, state.ball.y, BALL_SIZE, BALL_SIZE);
+
+  drawHUD();
+}
+
+function drawHUD() {
+  ctx.fillStyle = '#fff';
+  ctx.font = '16px monospace';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText('Puntos: ' + state.score, 10, 24);
+  ctx.textAlign = 'right';
+  ctx.fillText('Vidas: ' + state.lives, W - 10, 24);
 }
 
 function clampPaddle() {
@@ -143,6 +155,19 @@ function updateBall() {
   }
 
   checkBlockCollision();
+
+  // Bola perdida: resta una vida y vuelve pegada a la pala
+  if (ball.y > H) loseLife();
+}
+
+function loseLife() {
+  state.lives--;
+  if (state.lives > 0) {
+    state.phase = 'ready';
+    stickBallToPaddle();
+  } else {
+    state.phase = 'gameover';  // el overlay llega en el Paso 8
+  }
 }
 
 // Colisión con bloques: como máximo uno por frame
