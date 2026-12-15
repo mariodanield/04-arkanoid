@@ -244,6 +244,7 @@ function checkBlockCollision() {
 
     b.alive = false;
     state.score += POINTS_PER_BLOCK;
+    playSound('break');
     state.explosions.push({ x: b.x, y: b.y, color: b.color, startTime: performance.now() });
 
     // Se invierte el eje de menor penetración y se expulsa la bola del bloque
