@@ -64,10 +64,22 @@ function draw() {
   for (const b of state.blocks) {
     if (b.alive) drawSprite(ctx, 'block_' + b.color, b.x, b.y, BLOCK_W, BLOCK_H);
   }
+  drawExplosions();
   drawSprite(ctx, 'paddle', state.paddle.x, PADDLE_Y, PADDLE_W, PADDLE_H);
   drawSprite(ctx, 'ball', state.ball.x, state.ball.y, BALL_SIZE, BALL_SIZE);
 
   drawHUD();
+}
+
+// Dibuja el frame que toca según el tiempo transcurrido y elimina las explosiones terminadas
+function drawExplosions() {
+  const now = performance.now();
+  state.explosions = state.explosions.filter((e) => now - e.startTime < EXPLOSION_DURATION);
+  for (const e of state.explosions) {
+    const frames = EXPLOSION_FRAMES[e.color];
+    const index = Math.floor((now - e.startTime) / EXPLOSION_DURATION * frames.length);
+    drawFrame(ctx, frames[index], e.x, e.y, BLOCK_W, BLOCK_H);
+  }
 }
 
 function drawHUD() {
@@ -182,6 +194,7 @@ function checkBlockCollision() {
 
     b.alive = false;
     state.score += POINTS_PER_BLOCK;
+    state.explosions.push({ x: b.x, y: b.y, color: b.color, startTime: performance.now() });
 
     // Se invierte el eje de menor penetración y se expulsa la bola del bloque
     const ballCX = ball.x + BALL_SIZE / 2, ballCY = ball.y + BALL_SIZE / 2;
