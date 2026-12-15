@@ -1,6 +1,6 @@
 # SPEC 03 — Tres niveles con diseños de bloques distintos
 
-> **Status:** Aprobado
+> **Status:** implementado
 > **Depends on:** SPEC 01 (juego base en `game.js`)
 > **Date:** 2026-12-15
 > **Objective:** Sustituir el nivel único por tres niveles definidos como arrays de strings en `game.js`, que se encadenan conservando puntos y vidas y terminan en la victoria al limpiar el último.

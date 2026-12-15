@@ -1,6 +1,6 @@
 # SPEC 02 — Efectos de sonido y silencio con la tecla M
 
-> **Status:** Aprobado
+> **Status:** implementado
 > **Depends on:** SPEC 01 (juego base en `game.js`)
 > **Date:** 2026-12-15
 > **Objective:** Reproducir `ball-bounce.mp3` al rebotar la bola en paredes, techo y pala, y `break-sound.mp3` al romper un bloque, con la tecla M para silenciar o reactivar el sonido.

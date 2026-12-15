@@ -23,11 +23,25 @@ Después abre <http://localhost:8000> en el navegador.
 
 ## Reglas
 
-- Nivel único de 140 bloques (20 columnas × 7 filas).
+- Hay 3 niveles, que se encadenan al romper todos los bloques del nivel actual.
 - Cada bloque roto suma 10 puntos. Todos se rompen de un golpe.
 - Tienes 3 vidas. Pierdes una cada vez que la bola cae por debajo de la pala.
-- Ganas al romper todos los bloques (1400 puntos). Pierdes al quedarte sin vidas.
+- Al pasar de nivel se conservan los puntos y las vidas, y la bola vuelve pegada a la pala hasta que pulses Espacio o clic.
+- Ganas al romper todos los bloques del nivel 3 (3000 puntos en total si no se pierde ninguno). Pierdes al quedarte sin vidas.
+- Al reiniciar desde un overlay (victoria o game over) vuelves al nivel 1 con 0 puntos y 3 vidas.
 - El ángulo de rebote en la pala depende de dónde golpea la bola: en el centro sale casi vertical y en los bordes se desvía hasta 60°.
+
+## Niveles
+
+El nivel actual se muestra en el centro superior de la pantalla ("Nivel: N/3").
+
+| Nivel | Diseño | Bloques |
+| ----- | ------ | ------- |
+| 1 | Filas completas de colores (20 columnas × 7 filas) | 140 |
+| 2 | Pirámide | 80 |
+| 3 | Tablero con huecos y base gris | 80 |
+
+Los niveles son arrays de strings en la constante `LEVELS` de `game.js`: cada string es una fila de 20 caracteres, donde una letra es un bloque de color (`R` rojo, `Y` amarillo, `C` cian, `M` magenta, `H` rosa, `G` verde, `X` gris) y `.` es un hueco.
 
 ## Sonido
 
