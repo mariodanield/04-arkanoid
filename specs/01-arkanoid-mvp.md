@@ -1,6 +1,6 @@
 # SPEC 01 — MVP jugable de Arkanoid en el navegador
 
-> **Status:** aprobado
+> **Status:** implementado
 > **Depends on:** Ninguna (reutiliza `assets/spritesheet.js` y `assets/spritesheet-breakout.png`, que ya existen)
 > **Date:** 2026-12-15
 > **Objective:** Un juego de Arkanoid de un solo nivel, jugable en el navegador con HTML + JS + Canvas 2D, con pala controlada por teclado y ratón, 3 vidas, puntuación de 10 puntos por bloque y un overlay de victoria o game over.
