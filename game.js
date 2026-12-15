@@ -69,6 +69,23 @@ function draw() {
   drawSprite(ctx, 'ball', state.ball.x, state.ball.y, BALL_SIZE, BALL_SIZE);
 
   drawHUD();
+  if (state.phase === 'won' || state.phase === 'gameover') drawOverlay();
+}
+
+function drawOverlay() {
+  const won = state.phase === 'won';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 48px monospace';
+  ctx.fillText(won ? '¡VICTORIA!' : 'GAME OVER', W / 2, H / 2 - 40);
+  ctx.font = '24px monospace';
+  ctx.fillText('Puntuación final: ' + state.score, W / 2, H / 2 + 10);
+  ctx.font = '16px monospace';
+  ctx.fillText('Pulsa Espacio o haz clic para reiniciar', W / 2, H / 2 + 50);
 }
 
 // Dibuja el frame que toca según el tiempo transcurrido y elimina las explosiones terminadas
@@ -117,21 +134,25 @@ canvas.addEventListener('mousemove', (e) => {
   clampPaddle();
 });
 
-// Lanzamiento: Espacio o clic, solo con la bola pegada a la pala
-function launchBall() {
-  if (state.phase !== 'ready') return;
-  state.phase = 'playing';
-  state.ball.vx = 0;
-  state.ball.vy = -BALL_SPEED;
+// Espacio o clic: lanza la bola si está pegada; reinicia si hay un overlay.
+// Un único manejador evita que el mismo evento reinicie y lance a la vez.
+function handleAction() {
+  if (state.phase === 'ready') {
+    state.phase = 'playing';
+    state.ball.vx = 0;
+    state.ball.vy = -BALL_SPEED;
+  } else if (state.phase === 'won' || state.phase === 'gameover') {
+    initGame();
+  }
 }
 
 window.addEventListener('keydown', (e) => {
   if (e.code !== 'Space') return;
   e.preventDefault();
-  if (!e.repeat) launchBall();
+  if (!e.repeat) handleAction();
 });
 
-canvas.addEventListener('mousedown', launchBall);
+canvas.addEventListener('mousedown', handleAction);
 
 function updateBall() {
   const ball = state.ball;
@@ -167,6 +188,12 @@ function updateBall() {
   }
 
   checkBlockCollision();
+
+  // Victoria: no quedan bloques vivos
+  if (!state.blocks.some((b) => b.alive)) {
+    state.phase = 'won';
+    return;
+  }
 
   // Bola perdida: resta una vida y vuelve pegada a la pala
   if (ball.y > H) loseLife();
