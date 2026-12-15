@@ -276,9 +276,17 @@ function updateBall() {
 
   checkBlockCollision();
 
-  // Victoria: no quedan bloques vivos
+  // Nivel completado: no quedan bloques vivos
   if (!state.blocks.some((b) => b.alive)) {
-    state.phase = 'won';
+    if (state.level < LEVELS.length - 1) {
+      // Siguiente nivel: conserva puntos y vidas, la bola vuelve pegada a la pala
+      state.level++;
+      state.blocks = createBlocks(state.level);
+      state.phase = 'ready';
+      stickBallToPaddle();
+    } else {
+      state.phase = 'won';   // último nivel: victoria
+    }
     return;
   }
 
